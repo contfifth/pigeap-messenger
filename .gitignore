@@ -1,0 +1,7 @@
+# created by virtualenv automatically
+.venv/
+.env
+__pycache__/
+*.pyc
+.idea/
+tailwindcss
