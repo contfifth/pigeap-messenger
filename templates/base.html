@@ -19,7 +19,13 @@
         </a>
 
         <div class="flex items-center gap-4">
-            <a href="/profile" class="text-base md:text-xl font-semibold hover:text-white">Профиль</a>
+            {% if request.session.get("user_id") %}
+            <a href="/profile" class="font-semibold hover:text-white">Профиль</a>
+            <a href="/logout" class="font-semibold hover:text-white">Выйти</a>
+            {% else %}
+            <a href="/login" class="font-semibold hover:text-white">Войти</a>
+            <a href="/register" class="font-semibold hover:text-white">Регистрация</a>
+            {% endif %}
         </div>
     </nav>
 </header>
