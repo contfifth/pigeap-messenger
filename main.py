@@ -29,14 +29,7 @@ def index(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
 
 
-"""@app.get('/cards', response_class=HTMLResponse)
-def cards(request: Request):
-    return templates.TemplateResponse(request=request, name="cards.html")"""
 
-
-@app.get('/profile', response_class=HTMLResponse)
-def profile(request: Request):
-    return templates.TemplateResponse(request=request, name="profile.html")
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User | None:
     user_id = request.session.get("user_id")
@@ -58,12 +51,12 @@ def register_page(request: Request):
 
 @app.post("/register")
 def register(
-    request: Request,
-    username: str = Form(),
-    email: str = Form(),
-    password: str = Form(),
-    password2: str = Form(),
-    db: Session = Depends(get_db),
+        request: Request,
+        username: str = Form(),
+        email: str = Form(),
+        password: str = Form(),
+        password2: str = Form(),
+        db: Session = Depends(get_db),
 ):
     username = username.strip()
     email = email.strip().lower()
@@ -110,6 +103,7 @@ def register(
     request.session["user_id"] = user.id
     return RedirectResponse("/", status_code=303)
 
+
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     return templates.TemplateResponse(request=request, name="login.html")
@@ -117,10 +111,10 @@ def login_page(request: Request):
 
 @app.post("/login")
 def login(
-    request: Request,
-    email: str = Form(),
-    password: str = Form(),
-    db: Session = Depends(get_db),
+        request: Request,
+        email: str = Form(),
+        password: str = Form(),
+        db: Session = Depends(get_db),
 ):
     email = email.strip().lower()
     user = db.scalar(select(User).where(User.email == email))
@@ -142,7 +136,10 @@ def logout(request: Request):
     request.session.clear()
     return RedirectResponse("/", status_code=303)
 
-
 @app.get("/profile", response_class=HTMLResponse)
 def profile(request: Request, user: User = Depends(require_user)):
-    return templates.TemplateResponse(request=request, name="profile.html", context={"user": user})
+    return templates.TemplateResponse(
+        request=request,
+        name="profile.html",
+        context={"user": user},
+    )
