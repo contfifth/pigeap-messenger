@@ -14,3 +14,7 @@ def index(request: Request):
 @app.get('/cards', response_class=HTMLResponse)
 def cards(request: Request):
     return templates.TemplateResponse(request=request, name="cards.html")
+
+@app.get('/profile', response_class=HTMLResponse)
+def profile(request: Request):
+    return templates.TemplateResponse(request=request, name="profile.html")

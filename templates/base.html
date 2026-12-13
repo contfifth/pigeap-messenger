@@ -5,12 +5,38 @@
     <title>{% block title %}Мой сайт{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', path='css/output.css') }}">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="icon" href="{{ url_for('static', path='img/logo.png') }}">
 </head>
-<body>
-    <header>HEA</header>
+<body class="min-h-screen flex flex-col">
 
+<header class="bg-gray-900 text-gray-300">
+    <nav class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+        <a href="/" class="flex items-center gap-2">
+            <img src="{{ url_for('static', path='img/logo.png') }}"
+                 alt="pigeap"
+                 class="h-8 w-8 md:h-10 md:w-10">
+            <span class="text-lg md:text-xl font-bold text-white">pigeap</span>
+        </a>
+        <div class="flex items-center gap-4 md:gap-6">
+
+            <a href="/cards" class="text-base md:text-xl font-semibold hover:text-white">Карточки</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <a href="/" class="text-base md:text-xl font-semibold hover:text-white">Профиль</a>
+        </div>
+    </nav>
+</header>
+
+<main class="flex-1 max-w-5xl w-full mx-auto px-4 py-8">
     {% block content %}{% endblock %}
+</main>
 
-    <footer>FOO</footer>
+<footer class="bg-gray-900 text-gray-300">
+    <div class="max-w-5xl mx-auto px-4 py-6 flex justify-between">
+        <p>© 2026 pigeap</p>
+    </div>
+</footer>
+
 </body>
 </html>
