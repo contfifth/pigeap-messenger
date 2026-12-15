@@ -12,4 +12,14 @@
         Искать
     </button>
 </form>
+{% if username %}
+{% if found %}
+<div class="mt-6 bg-white rounded-xl shadow p-6">
+    <h2 class="text-xl font-semibold">{{ found.username }}</h2>
+    <p class="text-gray-600">На сайте с {{ found.created_at.strftime("%d.%m.%Y") }}</p>
+</div>
+{% else %}
+<p class="mt-6 text-gray-600">Пользователь «{{ username }}» не найден</p>
+{% endif %}
+{% endif %}
 {% endblock %}

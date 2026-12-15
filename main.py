@@ -144,27 +144,29 @@ def profile(request: Request, user: User = Depends(require_user)):
         context={"user": user},
     )
 
+
 @app.get("/search_user", response_class=HTMLResponse)
 def page_user(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="search_user.html",
     )
+
+
 @app.get("/search", response_class=HTMLResponse)
 def search(q: str = ""):
     q = q.strip()
     if not q:
         return RedirectResponse("/", status_code=303)
-    return RedirectResponse("/users/{quote(q)}", status_code=303)
+    return RedirectResponse(f"/users/{quote(q)}", status_code=303)
 
 
 @app.get("/users/{username}", response_class=HTMLResponse)
 def user_search(request: Request, username: str, db: Session = Depends(get_db)):
     found = db.scalar(select(User).where(User.username == username))
-    if found is None:
-        raise HTTPException(status_code=404, detail="Пользователь не найден")
     return templates.TemplateResponse(
         request=request,
         name="search_user.html",
-        context={"found": found},
+        context={"found": found, "username": username},
+        status_code=200 if found else 404,
     )
