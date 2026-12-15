@@ -8,11 +8,11 @@
     {% endif %}
 
     <input name="email" type="email" value="{{ email or '' }}" placeholder="Email" required
-           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-500">
     <input name="password" type="password" placeholder="Пароль" required
-           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+           class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-gray-500">
 
-    <button class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700">Войти</button>
-    <p class="text-sm text-center">Нет аккаунта? <a href="/register" class="text-blue-600 hover:underline">Зарегистрироваться</a></p>
+    <button class="w-full bg-gray-600 text-white py-2 rounded-lg hover:bg-gray-700">Войти</button>
+    <p class="text-sm text-center">Нет аккаунта? <a href="/register" class="text-gray-400 hover:underline">Зарегистрироваться</a></p>
 </form>
 {% endblock %}
