@@ -11,6 +11,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
+from urllib.parse import quote
 
 load_dotenv()
 
@@ -27,8 +28,6 @@ password_hash = PasswordHash.recommended()
 @app.get('/', response_class=HTMLResponse)
 def index(request: Request):
     return templates.TemplateResponse(request=request, name="index.html")
-
-
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User | None:
@@ -136,10 +135,36 @@ def logout(request: Request):
     request.session.clear()
     return RedirectResponse("/", status_code=303)
 
+
 @app.get("/profile", response_class=HTMLResponse)
 def profile(request: Request, user: User = Depends(require_user)):
     return templates.TemplateResponse(
         request=request,
         name="profile.html",
         context={"user": user},
+    )
+
+@app.get("/search_user", response_class=HTMLResponse)
+def page_user(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="search_user.html",
+    )
+@app.get("/search", response_class=HTMLResponse)
+def search(q: str = ""):
+    q = q.strip()
+    if not q:
+        return RedirectResponse("/", status_code=303)
+    return RedirectResponse("/users/{quote(q)}", status_code=303)
+
+
+@app.get("/users/{username}", response_class=HTMLResponse)
+def user_search(request: Request, username: str, db: Session = Depends(get_db)):
+    found = db.scalar(select(User).where(User.username == username))
+    if found is None:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+    return templates.TemplateResponse(
+        request=request,
+        name="search_user.html",
+        context={"found": found},
     )
