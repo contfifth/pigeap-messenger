@@ -16,8 +16,8 @@
 {% endfor %}
 </div>
 
-<form method="post" class="flex gap-2">
-    <input name="text" required maxlength="2000" autocomplete="off" placeholder="Сообщение"
+<form id="send-form" method="post" class="flex gap-2">
+    <input id="text" name="text" required maxlength="2000" autocomplete="off" placeholder="Сообщение"
            class="w-full border border-gray-300 rounded-lg px-4 py-2
                   focus:outline-hidden focus:ring-2 focus:ring-blue-500">
     <button class="shrink-0 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
