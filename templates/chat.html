@@ -2,7 +2,7 @@
 {% block content %}
 <h1 class="text-2xl font-bold mb-4">{{ other.username }}</h1>
 
-<div class="space-y-2 mb-6">
+<div id="messages" data-me="{{ me.id }}" data-other="{{ other.username }}" class="space-y-2 mb-6">
 {% for m in messages %}
     <div class="flex {% if m.sender_id == me.id %}justify-end{% else %}justify-start{% endif %}">
         <div class="max-w-[80%] rounded-2xl px-4 py-2
@@ -24,4 +24,67 @@
         Отправить
     </button>
 </form>
+<script>
+(function () {
+    const box = document.getElementById("messages");
+    const form = document.getElementById("send-form");
+    const input = document.getElementById("text");
+    const me = Number(box.dataset.me);
+    const other = box.dataset.other;
+    const proto = location.protocol === "https:" ? "wss" : "ws";
+    let ws;
+
+    function addMessage(m) {
+        document.getElementById("empty")?.remove();
+        const mine = m.sender_id === me;
+
+        const row = document.createElement("div");
+        row.className = "flex " + (mine ? "justify-end" : "justify-start");
+
+        const bubble = document.createElement("div");
+        bubble.className = "max-w-[80%] rounded-2xl px-4 py-2 " +
+            (mine ? "bg-blue-600 text-white" : "bg-gray-200 text-gray-800");
+
+        const p = document.createElement("p");
+        p.className = "whitespace-pre-wrap break-words";
+        p.textContent = m.text;
+
+        const t = document.createElement("p");
+        t.className = "text-xs opacity-70 mt-1";
+        t.textContent = m.time;
+
+        bubble.append(p, t);
+        row.append(bubble);
+        box.append(row);
+        window.scrollTo(0, document.body.scrollHeight);
+    }
+
+    function connect() {
+        ws = new WebSocket(`${proto}://${location.host}/ws`);
+        ws.onmessage = (e) => {
+            const m = JSON.parse(e.data);
+            const o = other.toLowerCase();
+            const inThisChat =
+                (m.sender_id === me && m.recipient.toLowerCase() === o) ||
+                (m.recipient_id === me && m.sender.toLowerCase() === o);
+            if (inThisChat) addMessage(m);
+        };
+        ws.onclose = () => setTimeout(connect, 2000);   // переподключение
+    }
+
+    form.addEventListener("submit", (e) => {
+        const text = input.value.trim();
+        if (!text) { e.preventDefault(); return; }
+        if (ws && ws.readyState === WebSocket.OPEN) {
+            e.preventDefault();
+            ws.send(JSON.stringify({ to: other, text: text }));
+            input.value = "";
+        }
+        // если сокет не открыт, форма уйдёт обычным POST
+    });
+
+    connect();
+    window.scrollTo(0, document.body.scrollHeight);
+})();
+</script>
 {% endblock %}

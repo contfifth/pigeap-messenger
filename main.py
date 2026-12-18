@@ -16,7 +16,10 @@ from urllib.parse import quote
 from sqlalchemy import select, func, or_, and_, update
 from sqlalchemy.orm import Session, selectinload
 from db.models import User, Message
-
+from urllib.parse import quote, urlparse
+from fastapi import WebSocket, WebSocketDisconnect
+from starlette.concurrency import run_in_threadpool
+from db.database import Base, engine, get_db, SessionLocal
 load_dotenv()
 
 Base.metadata.create_all(bind=engine)
@@ -252,3 +255,83 @@ def inbox(request: Request, me: User = Depends(require_user), db: Session = Depe
         request=request, name="inbox.html",
         context={"me": me, "dialogs": list(dialogs.values())},
     )
+
+class ConnectionManager:
+    def __init__(self):
+        self.active: dict[int, set[WebSocket]] = {}
+
+    async def connect(self, user_id: int, ws: WebSocket):
+        await ws.accept()
+        self.active.setdefault(user_id, set()).add(ws)
+
+    def disconnect(self, user_id: int, ws: WebSocket):
+        conns = self.active.get(user_id)
+        if conns:
+            conns.discard(ws)
+            if not conns:
+                del self.active[user_id]
+
+    async def send_to_user(self, user_id: int, data: dict):
+        for ws in list(self.active.get(user_id, ())):
+            try:
+                await ws.send_json(data)
+            except Exception:
+                self.disconnect(user_id, ws)
+
+
+manager = ConnectionManager()
+
+def save_message(sender_id: int, to_username: str, text: str) -> dict | None:
+    with SessionLocal() as db:
+        recipient = get_user_by_username(db, to_username)
+        if recipient is None:
+            return None
+        msg = Message(sender_id=sender_id, recipient_id=recipient.id, text=text)
+        db.add(msg)
+        db.commit()
+        db.refresh(msg)
+        sender = db.get(User, sender_id)
+        return {
+            "id": msg.id,
+            "sender_id": sender_id,
+            "sender": sender.username,
+            "recipient_id": recipient.id,
+            "recipient": recipient.username,
+            "text": msg.text,
+            "time": msg.created_at.strftime("%d.%m %H:%M"),
+        }
+
+@app.websocket("/ws")
+async def websocket_endpoint(ws: WebSocket):
+    # защита: принимаем соединения только с нашего же сайта
+    origin = ws.headers.get("origin")
+    if origin and urlparse(origin).netloc != ws.headers.get("host"):
+        await ws.close(code=1008)
+        return
+
+    # кто подключился: берём из сессии, как и в обычных маршрутах
+    user_id = ws.session.get("user_id")
+    if user_id is None:
+        await ws.close(code=1008)
+        return
+
+    await manager.connect(user_id, ws)
+    try:
+        while True:
+            data = await ws.receive_json()
+            to = str(data.get("to") or "").strip()
+            text = str(data.get("text") or "").strip()
+            if not text or len(text) > 2000:
+                continue
+
+            msg = await run_in_threadpool(save_message, user_id, to, text)
+            if msg is None:
+                continue
+
+            await manager.send_to_user(msg["recipient_id"], msg)
+            if msg["recipient_id"] != user_id:
+                await manager.send_to_user(user_id, msg)
+    except WebSocketDisconnect:
+        pass
+    finally:
+        manager.disconnect(user_id, ws)
