@@ -20,6 +20,7 @@
 
         <div class="flex items-center gap-4">
             {% if request.session.get("user_id") %}
+            <a href="/messages" class="font-semibold hover:text-white">Сообщения</a>
             <a href="/profile" class="font-semibold hover:text-white">Профиль</a>
             <a href="/logout" class="font-semibold hover:text-white">Выйти</a>
             {% else %}

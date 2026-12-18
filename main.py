@@ -12,6 +12,10 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from starlette.middleware.sessions import SessionMiddleware
 from urllib.parse import quote
+from urllib.parse import quote
+from sqlalchemy import select, func, or_, and_, update
+from sqlalchemy.orm import Session, selectinload
+from db.models import User, Message
 
 load_dotenv()
 
@@ -177,4 +181,74 @@ def another_user(request: Request):
     return templates.TemplateResponse(
         request=request,
         name="another_user.html",
+    )
+
+def get_user_by_username(db: Session, username: str) -> User | None:
+    return db.scalar(select(User).where(func.lower(User.username) == username.lower()))
+
+@app.get("/chat/{username}", response_class=HTMLResponse)
+def chat(request: Request, username: str,
+         me: User = Depends(require_user), db: Session = Depends(get_db)):
+    other = get_user_by_username(db, username)
+    if other is None:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+    messages = list(reversed(db.scalars(
+        select(Message)
+        .where(or_(
+            and_(Message.sender_id == me.id, Message.recipient_id == other.id),
+            and_(Message.sender_id == other.id, Message.recipient_id == me.id),
+        ))
+        .order_by(Message.id.desc())
+        .limit(100)
+    ).all()))
+
+
+    db.execute(
+        update(Message)
+        .where(Message.sender_id == other.id,
+               Message.recipient_id == me.id,
+               Message.is_read.is_(False))
+        .values(is_read=True)
+    )
+    db.commit()
+
+    return templates.TemplateResponse(
+        request=request, name="chat.html",
+        context={"me": me, "other": other, "messages": messages},
+    )
+
+@app.post("/chat/{username}")
+def send_message(username: str, text: str = Form(),
+                 me: User = Depends(require_user), db: Session = Depends(get_db)):
+    other = get_user_by_username(db, username)
+    if other is None:
+        raise HTTPException(status_code=404, detail="Пользователь не найден")
+
+    text = text.strip()
+    if text and len(text) <= 2000:
+        db.add(Message(sender_id=me.id, recipient_id=other.id, text=text))
+        db.commit()
+
+    return RedirectResponse(f"/chat/{quote(other.username)}", status_code=303)
+
+@app.get("/messages", response_class=HTMLResponse)
+def inbox(request: Request, me: User = Depends(require_user), db: Session = Depends(get_db)):
+    rows = db.scalars(
+        select(Message)
+        .where(or_(Message.sender_id == me.id, Message.recipient_id == me.id))
+        .options(selectinload(Message.sender), selectinload(Message.recipient))
+        .order_by(Message.id.desc())
+        .limit(500)
+    ).all()
+
+    dialogs = {}
+    for m in rows:
+        other = m.recipient if m.sender_id == me.id else m.sender
+        if other.id not in dialogs:
+            dialogs[other.id] = {"user": other, "last": m}
+
+    return templates.TemplateResponse(
+        request=request, name="inbox.html",
+        context={"me": me, "dialogs": list(dialogs.values())},
     )

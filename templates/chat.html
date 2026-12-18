@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="text-2xl font-bold mb-4">{{ other.username }}</h1>
+
+<div class="space-y-2 mb-6">
+{% for m in messages %}
+    <div class="flex {% if m.sender_id == me.id %}justify-end{% else %}justify-start{% endif %}">
+        <div class="max-w-[80%] rounded-2xl px-4 py-2
+                    {% if m.sender_id == me.id %}bg-blue-600 text-white{% else %}bg-gray-200 text-gray-800{% endif %}">
+            <p class="whitespace-pre-wrap break-words">{{ m.text }}</p>
+            <p class="text-xs opacity-70 mt-1">{{ m.created_at.strftime("%d.%m %H:%M") }}</p>
+        </div>
+    </div>
+{% else %}
+    <p class="text-gray-500">Сообщений пока нет. Напишите первым.</p>
+{% endfor %}
+</div>
+
+<form method="post" class="flex gap-2">
+    <input name="text" required maxlength="2000" autocomplete="off" placeholder="Сообщение"
+           class="w-full border border-gray-300 rounded-lg px-4 py-2
+                  focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+    <button class="shrink-0 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+        Отправить
+    </button>
+</form>
+{% endblock %}
