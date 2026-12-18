@@ -158,6 +158,7 @@ def search(q: str = ""):
     q = q.strip()
     if not q:
         return RedirectResponse("/", status_code=303)
+    # отдаем в user_search текст введеный в поле поиска
     return RedirectResponse(f"/users/{quote(q)}", status_code=303)
 
 
@@ -169,4 +170,11 @@ def user_search(request: Request, username: str, db: Session = Depends(get_db)):
         name="search_user.html",
         context={"found": found, "username": username},
         status_code=200 if found else 404,
+    )
+
+@app.get("/companion", response_class=HTMLResponse)
+def another_user(request: Request):
+    return templates.TemplateResponse(
+        request=request,
+        name="another_user.html",
     )

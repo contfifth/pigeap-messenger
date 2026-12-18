@@ -19,7 +19,7 @@
     <h2 class="text-xl font-semibold">{{ found.username }}</h2>
     <div class="flex items-center gap-6">
         <p class="flex-1 text-gray-600">На сайте с {{ found.created_at.strftime("%d.%m.%Y") }}</p>
-        <a class="inline-block bg-gray-500 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-gray-800 transition">Профиль</a>
+        <a href="/companion" class="inline-block bg-gray-500 text-white font-semibold px-5 py-2.5 rounded-lg hover:bg-gray-800 transition">Профиль</a>
     </div>
 </div>
 {% else %}
