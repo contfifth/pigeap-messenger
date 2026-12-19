@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <link rel="icon" href="{{ url_for('static', path='img/logo.png') }}">
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col bg-gray-50 text-gray-800">
 
 <header class="bg-gray-900 text-gray-300">
     <nav class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
@@ -22,7 +22,10 @@
             {% if request.session.get("user_id") %}
             <a href="/messages" class="font-semibold hover:text-white">Сообщения</a>
             <a href="/profile" class="font-semibold hover:text-white">Профиль</a>
-            <a href="/logout" class="font-semibold hover:text-white">Выйти</a>
+            <form method="post" action="/logout" class="inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+                <button class="text-base md:text-lg font-semibold hover:text-white cursor-pointer">Выйти</button>
+            </form>
             {% else %}
             <a href="/login" class="font-semibold hover:text-white">Войти</a>
             <a href="/register" class="font-semibold hover:text-white">Регистрация</a>

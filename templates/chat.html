@@ -1,29 +1,50 @@
 {% extends "base.html" %}
-{% block content %}
-<h1 class="text-2xl font-bold mb-4">{{ other.username }}</h1>
 
-<div id="messages" data-me="{{ me.id }}" data-other="{{ other.username }}" class="space-y-2 mb-6">
-{% for m in messages %}
-    <div class="flex {% if m.sender_id == me.id %}justify-end{% else %}justify-start{% endif %}">
-        <div class="max-w-[80%] rounded-2xl px-4 py-2
-                    {% if m.sender_id == me.id %}bg-blue-600 text-white{% else %}bg-gray-200 text-gray-800{% endif %}">
-            <p class="whitespace-pre-wrap break-words">{{ m.text }}</p>
-            <p class="text-xs opacity-70 mt-1">{{ m.created_at.strftime("%d.%m %H:%M") }}</p>
+{% block title %}Чат с {{ other.username }}{% endblock %}
+
+{% block content %}
+<div class="flex flex-col h-[calc(100dvh-14rem)] min-h-96 bg-white rounded-2xl shadow-sm overflow-hidden">
+
+    <!-- шапка диалога -->
+    <div class="flex items-center gap-3 px-4 py-3 border-b border-gray-200">
+        <a href="/messages" class="text-xl text-gray-500 hover:text-gray-900" aria-label="Назад">←</a>
+        <div class="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center">
+            {{ other.username[0] | upper }}
         </div>
+        <div class="font-semibold truncate">{{ other.username }}</div>
     </div>
-{% else %}
-    <p class="text-gray-500">Сообщений пока нет. Напишите первым.</p>
-{% endfor %}
+
+    <!-- лента сообщений -->
+    <div id="messages" data-me="{{ me.id }}" data-other="{{ other.username }}"
+         class="flex-1 overflow-y-auto px-4 py-4 space-y-2 bg-gray-50">
+    {% for m in messages %}
+        {% set mine = m.sender_id == me.id %}
+        <div class="flex {% if mine %}justify-end{% else %}justify-start{% endif %}">
+            <div class="max-w-[80%] rounded-2xl px-4 py-2
+                        {% if mine %}rounded-br-sm bg-blue-600 text-white{% else %}rounded-bl-sm bg-white text-gray-800 shadow-sm{% endif %}">
+                <p class="whitespace-pre-wrap break-words">{{ m.text }}</p>
+                <p class="text-xs opacity-70 mt-1 text-right">{{ m.created_at.strftime("%d.%m %H:%M") }}</p>
+            </div>
+        </div>
+    {% else %}
+        <p id="empty" class="text-center text-gray-400 mt-10">Сообщений пока нет. Напишите первым.</p>
+    {% endfor %}
+    </div>
+
+    <!-- поле ввода -->
+    <form id="send-form" method="post" class="flex items-center gap-2 p-3 border-t border-gray-200 bg-white">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+        <input id="text" name="text" required maxlength="2000" autocomplete="off" placeholder="Сообщение"
+               class="flex-1 min-w-0 text-base rounded-full border border-gray-300 px-4 py-2
+                      focus:outline-hidden focus:ring-2 focus:ring-blue-500">
+        <button aria-label="Отправить"
+                class="shrink-0 w-10 h-10 rounded-full bg-blue-600 text-white flex items-center justify-center
+                       hover:bg-blue-700 cursor-pointer">
+            ➤
+        </button>
+    </form>
 </div>
 
-<form id="send-form" method="post" class="flex gap-2">
-    <input id="text" name="text" required maxlength="2000" autocomplete="off" placeholder="Сообщение"
-           class="w-full border border-gray-300 rounded-lg px-4 py-2
-                  focus:outline-hidden focus:ring-2 focus:ring-blue-500">
-    <button class="shrink-0 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
-        Отправить
-    </button>
-</form>
 <script>
 (function () {
     const box = document.getElementById("messages");
@@ -34,6 +55,8 @@
     const proto = location.protocol === "https:" ? "wss" : "ws";
     let ws;
 
+    function scrollDown() { box.scrollTop = box.scrollHeight; }
+
     function addMessage(m) {
         document.getElementById("empty")?.remove();
         const mine = m.sender_id === me;
@@ -43,20 +66,21 @@
 
         const bubble = document.createElement("div");
         bubble.className = "max-w-[80%] rounded-2xl px-4 py-2 " +
-            (mine ? "bg-blue-600 text-white" : "bg-gray-200 text-gray-800");
+            (mine ? "rounded-br-sm bg-blue-600 text-white"
+                  : "rounded-bl-sm bg-white text-gray-800 shadow-sm");
 
         const p = document.createElement("p");
         p.className = "whitespace-pre-wrap break-words";
         p.textContent = m.text;
 
         const t = document.createElement("p");
-        t.className = "text-xs opacity-70 mt-1";
+        t.className = "text-xs opacity-70 mt-1 text-right";
         t.textContent = m.time;
 
         bubble.append(p, t);
         row.append(bubble);
         box.append(row);
-        window.scrollTo(0, document.body.scrollHeight);
+        scrollDown();
     }
 
     function connect() {
@@ -69,7 +93,7 @@
                 (m.recipient_id === me && m.sender.toLowerCase() === o);
             if (inThisChat) addMessage(m);
         };
-        ws.onclose = () => setTimeout(connect, 2000);   // переподключение
+        ws.onclose = () => setTimeout(connect, 2000);
     }
 
     form.addEventListener("submit", (e) => {
@@ -80,11 +104,10 @@
             ws.send(JSON.stringify({ to: other, text: text }));
             input.value = "";
         }
-        // если сокет не открыт, форма уйдёт обычным POST
     });
 
     connect();
-    window.scrollTo(0, document.body.scrollHeight);
+    scrollDown();
 })();
 </script>
 {% endblock %}

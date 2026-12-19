@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <form method="post" class="max-w-sm mx-auto space-y-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
     <h1 class="text-2xl font-bold">Регистрация</h1>
 
     {% if errors %}

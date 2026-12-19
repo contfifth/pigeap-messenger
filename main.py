@@ -20,6 +20,8 @@ from urllib.parse import quote, urlparse
 from fastapi import WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 from db.database import Base, engine, get_db, SessionLocal
+import secrets
+
 load_dotenv()
 
 Base.metadata.create_all(bind=engine)
@@ -28,6 +30,33 @@ app = FastAPI()
 app.add_middleware(SessionMiddleware, secret_key=os.environ["SECRET_KEY"])
 app.mount("/static", StaticFiles(directory="static"), name="static")
 templates = Jinja2Templates(directory="templates")
+
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=os.environ["SECRET_KEY"],
+    same_site="lax",
+    https_only=os.environ.get("HTTPS_ONLY") == "1",
+)
+
+def get_csrf_token(request: Request) -> str:
+    token = request.session.get("csrf_token")
+    if not token:
+        token = secrets.token_urlsafe(32)
+        request.session["csrf_token"] = token
+    return token
+
+
+templates.env.globals["csrf_token"] = get_csrf_token
+
+
+def verify_csrf(request: Request, csrf_token: str = Form(default="")):
+    expected = request.session.get("csrf_token")
+    if not expected or not secrets.compare_digest(csrf_token.encode(), expected.encode()):
+        raise HTTPException(
+            status_code=403,
+            detail="Ошибка проверки формы. Обновите страницу и попробуйте снова.",
+        )
+
 
 password_hash = PasswordHash.recommended()
 
@@ -55,7 +84,7 @@ def register_page(request: Request):
     return templates.TemplateResponse(request=request, name="register.html")
 
 
-@app.post("/register")
+@app.post("/register", dependencies=[Depends(verify_csrf)])
 def register(
         request: Request,
         username: str = Form(),
@@ -105,6 +134,7 @@ def register(
                      "username": username, "email": email},
             status_code=400,
         )
+    request.session.clear()
 
     request.session["user_id"] = user.id
     return RedirectResponse("/", status_code=303)
@@ -115,7 +145,7 @@ def login_page(request: Request):
     return templates.TemplateResponse(request=request, name="login.html")
 
 
-@app.post("/login")
+@app.post("/login", dependencies=[Depends(verify_csrf)])
 def login(
         request: Request,
         email: str = Form(),
@@ -133,11 +163,13 @@ def login(
             status_code=401,
         )
 
+    request.session.clear()
+
     request.session["user_id"] = user.id
     return RedirectResponse("/", status_code=303)
 
 
-@app.get("/logout")
+@app.post("/logout", dependencies=[Depends(verify_csrf)])
 def logout(request: Request):
     request.session.clear()
     return RedirectResponse("/", status_code=303)
@@ -179,6 +211,7 @@ def user_search(request: Request, username: str, db: Session = Depends(get_db)):
         status_code=200 if found else 404,
     )
 
+
 @app.get("/companion", response_class=HTMLResponse)
 def another_user(request: Request):
     return templates.TemplateResponse(
@@ -186,8 +219,10 @@ def another_user(request: Request):
         name="another_user.html",
     )
 
+
 def get_user_by_username(db: Session, username: str) -> User | None:
     return db.scalar(select(User).where(func.lower(User.username) == username.lower()))
+
 
 @app.get("/chat/{username}", response_class=HTMLResponse)
 def chat(request: Request, username: str,
@@ -206,7 +241,6 @@ def chat(request: Request, username: str,
         .limit(100)
     ).all()))
 
-
     db.execute(
         update(Message)
         .where(Message.sender_id == other.id,
@@ -221,7 +255,8 @@ def chat(request: Request, username: str,
         context={"me": me, "other": other, "messages": messages},
     )
 
-@app.post("/chat/{username}")
+
+@app.post("/chat/{username}", dependencies=[Depends(verify_csrf)])
 def send_message(username: str, text: str = Form(),
                  me: User = Depends(require_user), db: Session = Depends(get_db)):
     other = get_user_by_username(db, username)
@@ -234,6 +269,7 @@ def send_message(username: str, text: str = Form(),
         db.commit()
 
     return RedirectResponse(f"/chat/{quote(other.username)}", status_code=303)
+
 
 @app.get("/messages", response_class=HTMLResponse)
 def inbox(request: Request, me: User = Depends(require_user), db: Session = Depends(get_db)):
@@ -255,6 +291,7 @@ def inbox(request: Request, me: User = Depends(require_user), db: Session = Depe
         request=request, name="inbox.html",
         context={"me": me, "dialogs": list(dialogs.values())},
     )
+
 
 class ConnectionManager:
     def __init__(self):
@@ -281,6 +318,7 @@ class ConnectionManager:
 
 manager = ConnectionManager()
 
+
 def save_message(sender_id: int, to_username: str, text: str) -> dict | None:
     with SessionLocal() as db:
         recipient = get_user_by_username(db, to_username)
@@ -300,6 +338,7 @@ def save_message(sender_id: int, to_username: str, text: str) -> dict | None:
             "text": msg.text,
             "time": msg.created_at.strftime("%d.%m %H:%M"),
         }
+
 
 @app.websocket("/ws")
 async def websocket_endpoint(ws: WebSocket):

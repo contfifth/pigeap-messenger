@@ -1,11 +1,52 @@
 {% extends "base.html" %}
 
-{% block title %}Main{% endblock %}
+{% block title %}pigeap — мессенджер{% endblock %}
 
 {% block content %}
-<div class="flex items-center gap-4">
-    <h1 class="flex-1 text-2xl font-bold">Кому напишем?</h1>
-    <a href="/search_user" class="flex-1 mx-auto m-10 inline-block bg-gray-600 text-white font-semibold w-full py-5  rounded-lg hover:bg-gray-700 transition text-center">Найти</a>
-</div>
+<section class="text-center py-10 md:py-20">
+    <h1 class="text-4xl md:text-6xl font-bold tracking-tight">
+        Общайтесь <span class="text-blue-600">просто</span>
+    </h1>
+    <p class="mt-4 text-lg md:text-xl text-gray-600 max-w-xl mx-auto">
+        Найдите человека по нику и напишите ему. Сообщения приходят мгновенно,
+        на компьютере и на телефоне.
+    </p>
 
+    <div class="mt-8 flex flex-col sm:flex-row gap-3 justify-center">
+    {% if request.session.get("user_id") %}
+        <a href="/messages"
+           class="inline-block bg-blue-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-blue-700 transition">
+            Мои сообщения
+        </a>
+        <a href="/search_user"
+           class="inline-block bg-white text-gray-800 font-semibold px-6 py-3 rounded-xl border border-gray-300 hover:bg-gray-100 transition">
+            Найти человека
+        </a>
+    {% else %}
+        <a href="/register"
+           class="inline-block bg-blue-600 text-white font-semibold px-6 py-3 rounded-xl hover:bg-blue-700 transition">
+            Создать аккаунт
+        </a>
+        <a href="/login"
+           class="inline-block bg-white text-gray-800 font-semibold px-6 py-3 rounded-xl border border-gray-300 hover:bg-gray-100 transition">
+            Войти
+        </a>
+    {% endif %}
+    </div>
+</section>
+
+<section class="grid gap-4 md:grid-cols-3 pb-10">
+    <div class="bg-white rounded-2xl shadow-sm p-6">
+        <h2 class="text-lg font-semibold mb-1">Поиск по нику</h2>
+        <p class="text-gray-600">Введите ник, найдите человека и сразу откройте диалог.</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-6">
+        <h2 class="text-lg font-semibold mb-1">Мгновенно</h2>
+        <p class="text-gray-600">Сообщения появляются сразу, страницу обновлять не нужно.</p>
+    </div>
+    <div class="bg-white rounded-2xl shadow-sm p-6">
+        <h2 class="text-lg font-semibold mb-1">На любом экране</h2>
+        <p class="text-gray-600">Удобно и на телефоне, и на компьютере.</p>
+    </div>
+</section>
 {% endblock %}
