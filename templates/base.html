@@ -10,27 +10,42 @@
 <body class="min-h-screen flex flex-col bg-gray-50 text-gray-800">
 
 <header class="bg-gray-900 text-gray-300">
-    <nav class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+    <nav class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between">
+
         <a href="/" class="flex items-center gap-2">
             <img src="{{ url_for('static', path='img/logo.png') }}"
-                 alt="pigeap"
-                 class="h-8 w-8 md:h-10 md:w-10">
+                 alt="pigeap" class="h-8 w-8 md:h-10 md:w-10">
             <span class="text-lg md:text-xl font-bold text-white">pigeap</span>
         </a>
 
-        <div class="flex items-center gap-4">
+        <!-- кнопка-бургер, только на телефоне -->
+        <button id="menu-btn" type="button" aria-label="Меню"
+                aria-expanded="false" aria-controls="menu"
+                class="md:hidden p-2 -mr-2 text-gray-300 hover:text-white cursor-pointer">
+            <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" viewBox="0 0 24 24">
+                <path d="M4 6h16M4 12h16M4 18h16"/>
+            </svg>
+        </button>
+
+        <!-- меню -->
+        <div id="menu" class="hidden w-full md:block md:w-auto">
+            <div class="mt-4 pt-3 border-t border-white/10 flex flex-col gap-1
+                        md:mt-0 md:pt-0 md:border-0 md:flex-row md:items-center md:gap-8">
             {% if request.session.get("user_id") %}
-            <a href="/messages" class="font-semibold hover:text-white">Сообщения</a>
-            <a href="/profile" class="font-semibold hover:text-white">Профиль</a>
-            <form method="post" action="/logout" class="inline">
-                <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
-                <button class="text-base md:text-lg font-semibold hover:text-white cursor-pointer">Выйти</button>
-            </form>
+                <a href="/messages" class="py-2 md:py-0 text-lg font-semibold hover:text-white">Сообщения</a>
+                <a href="/profile" class="py-2 md:py-0 text-lg font-semibold hover:text-white">Профиль</a>
+                <form method="post" action="/logout">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+                    <button class="py-2 md:py-0 text-lg font-semibold hover:text-white cursor-pointer">Выйти</button>
+                </form>
             {% else %}
-            <a href="/login" class="font-semibold hover:text-white">Войти</a>
-            <a href="/register" class="font-semibold hover:text-white">Регистрация</a>
+                <a href="/login" class="py-2 md:py-0 text-lg font-semibold hover:text-white">Войти</a>
+                <a href="/register" class="py-2 md:py-0 text-lg font-semibold hover:text-white">Регистрация</a>
             {% endif %}
+            </div>
         </div>
+
     </nav>
 </header>
 
@@ -43,6 +58,13 @@
         <p>© 2026 pigeap</p>
     </div>
 </footer>
-
+<script>
+    const menuBtn = document.getElementById("menu-btn");
+    const menu = document.getElementById("menu");
+    menuBtn.addEventListener("click", () => {
+        const open = !menu.classList.toggle("hidden");
+        menuBtn.setAttribute("aria-expanded", open);
+    });
+</script>
 </body>
 </html>
