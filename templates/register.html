@@ -1,12 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
 <form method="post" class="max-w-sm mx-auto space-y-4">
+    <div class="absolute -left-[9999px]" aria-hidden="true">
+        <input type="text" name="website" tabindex="-1" autocomplete="off">
+    </div>
     <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
     <h1 class="text-2xl font-bold">Регистрация</h1>
 
     {% if errors %}
     <ul class="bg-red-50 text-red-700 rounded-lg p-3 text-sm space-y-1">
-        {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+        {% for e in errors %}
+        <li>{{ e }}</li>
+        {% endfor %}
     </ul>
     {% endif %}
 
@@ -20,6 +25,7 @@
            class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
 
     <button class="w-full bg-gray-600 text-white py-2 rounded-lg hover:bg-gray-700">Создать аккаунт</button>
-    <p class="text-sm text-center">Уже есть аккаунт? <a href="/login" class="text-blue-600 hover:underline">Войти</a></p>
+    <p class="text-sm text-center">Уже есть аккаунт? <a href="/login" class="text-blue-600 hover:underline">Войти</a>
+    </p>
 </form>
 {% endblock %}

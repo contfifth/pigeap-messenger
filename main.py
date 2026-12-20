@@ -21,6 +21,7 @@ from fastapi import WebSocket, WebSocketDisconnect
 from starlette.concurrency import run_in_threadpool
 from db.database import Base, engine, get_db, SessionLocal
 import secrets
+import time
 
 load_dotenv()
 
@@ -37,6 +38,7 @@ app.add_middleware(
     same_site="lax",
     https_only=os.environ.get("HTTPS_ONLY") == "1",
 )
+
 
 def get_csrf_token(request: Request) -> str:
     token = request.session.get("csrf_token")
@@ -81,6 +83,7 @@ def require_user(user: User | None = Depends(get_current_user)) -> User:
 
 @app.get("/register", response_class=HTMLResponse)
 def register_page(request: Request):
+    request.session["reg_ts"] = time.time()
     return templates.TemplateResponse(request=request, name="register.html")
 
 

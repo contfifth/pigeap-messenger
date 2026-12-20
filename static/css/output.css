@@ -208,8 +208,14 @@
   }
 }
 @layer utilities {
+  .absolute {
+    position: absolute;
+  }
   .static {
     position: static;
+  }
+  .-left-\[9999px\] {
+    left: calc(9999px * -1);
   }
   .mx-auto {
     margin-inline: auto;
